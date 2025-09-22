@@ -27,11 +27,9 @@
             ListItem, ListItemText, IconButton 
         } = MaterialUI;
 
-        // API configuration
+        // API configuration - use relative URLs since we have a proxy
         const api = axios.create({ 
-            baseURL: window.location.hostname === 'localhost' 
-                ? 'http://localhost:3001/api'
-                : `https://${window.location.hostname.replace('5000', '3001')}/api`
+            baseURL: '/api'
         });
 
         // Category Table Component
