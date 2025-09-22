@@ -8,4 +8,5 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use('/api/categories', categoryRoutes);
 
-app.listen(5000, () => console.log('Server running on http://localhost:5000'));
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, 'localhost', () => console.log(`Server running on http://localhost:${PORT}`));
