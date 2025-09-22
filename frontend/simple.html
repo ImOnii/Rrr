@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
+    <script src="https://unpkg.com/@mui/material@5.15.0/umd/material-ui.development.js"></script>
+    <style>
+        body { margin: 0; font-family: 'Roboto', sans-serif; }
+        #root { width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { 
+            Box, Toolbar, Button, Table, TableBody, TableCell, TableContainer, 
+            TableHead, TableRow, Paper, Typography, Dialog, DialogTitle, 
+            DialogContent, TextField, DialogActions, AppBar, Drawer, List, 
+            ListItem, ListItemText, IconButton 
+        } = MaterialUI;
+
+        // API configuration
+        const api = axios.create({ 
+            baseURL: window.location.hostname === 'localhost' 
+                ? 'http://localhost:3001/api'
+                : `https://${window.location.hostname.replace('5000', '3001')}/api`
+        });
+
+        // Category Table Component
+        function CategoryTable({ categories, onEdit, onDelete }) {
+            return (
+                <TableContainer component={Paper} sx={{ mt: 2 }}>
+                    <Table>
+                        <TableHead>
+                            <TableRow>
+                                <TableCell>ID</TableCell>
+                                <TableCell>Name</TableCell>
+                                <TableCell>Description</TableCell>
+                                <TableCell>Actions</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {categories.map((category) => (
+                                <TableRow key={category.id}>
+                                    <TableCell>{category.id}</TableCell>
+                                    <TableCell>{category.name}</TableCell>
+                                    <TableCell>{category.description}</TableCell>
+                                    <TableCell>
+                                        <Button onClick={() => onEdit(category)}>Edit</Button>
+                                        <Button onClick={() => onDelete(category.id)} color="error">Delete</Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            );
+        }
+
+        // Category Form Dialog
+        function CategoryFormDialog({ open, onClose, category, onSave }) {
+            const [name, setName] = useState('');
+            const [description, setDescription] = useState('');
+
+            useEffect(() => {
+                if (category) {
+                    setName(category.name || '');
+                    setDescription(category.description || '');
+                } else {
+                    setName('');
+                    setDescription('');
+                }
+            }, [category, open]);
+
+            const handleSave = async () => {
+                try {
+                    if (category) {
+                        await api.put(`/categories/${category.id}`, { name, description });
+                    } else {
+                        await api.post('/categories', { name, description });
+                    }
+                    onSave();
+                    onClose();
+                } catch (error) {
+                    console.error('Error saving category:', error);
+                }
+            };
+
+            return (
+                <Dialog open={open} onClose={onClose}>
+                    <DialogTitle>{category ? 'Edit Category' : 'Add Category'}</DialogTitle>
+                    <DialogContent>
+                        <TextField
+                            autoFocus
+                            margin="dense"
+                            label="Name"
+                            fullWidth
+                            variant="outlined"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                        />
+                        <TextField
+                            margin="dense"
+                            label="Description"
+                            fullWidth
+                            variant="outlined"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                        />
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={onClose}>Cancel</Button>
+                        <Button onClick={handleSave}>Save</Button>
+                    </DialogActions>
+                </Dialog>
+            );
+        }
+
+        // Main Dashboard Component
+        function Dashboard() {
+            const [categories, setCategories] = useState([]);
+            const [selectedCategory, setSelectedCategory] = useState(null);
+            const [dialogOpen, setDialogOpen] = useState(false);
+
+            const fetchCategories = async () => {
+                try {
+                    const res = await api.get('/categories');
+                    setCategories(res.data);
+                } catch (error) {
+                    console.error('Error fetching categories:', error);
+                    setCategories([]);
+                }
+            };
+
+            useEffect(() => { 
+                fetchCategories(); 
+            }, []);
+
+            const handleEdit = (category) => {
+                setSelectedCategory(category);
+                setDialogOpen(true);
+            };
+
+            const handleDelete = async (id) => {
+                try {
+                    await api.delete(`/categories/${id}`);
+                    fetchCategories();
+                } catch (error) {
+                    console.error('Error deleting category:', error);
+                }
+            };
+
+            const handleAddNew = () => {
+                setSelectedCategory(null);
+                setDialogOpen(true);
+            };
+
+            return (
+                <div>
+                    <AppBar position="fixed">
+                        <Toolbar>
+                            <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+                                Admin Dashboard
+                            </Typography>
+                        </Toolbar>
+                    </AppBar>
+                    <Box sx={{ display: 'flex' }}>
+                        <Drawer
+                            variant="permanent"
+                            sx={{
+                                width: 240,
+                                flexShrink: 0,
+                                '& .MuiDrawer-paper': { width: 240, boxSizing: 'border-box' },
+                            }}
+                        >
+                            <Toolbar />
+                            <List>
+                                <ListItem>
+                                    <ListItemText primary="Categories" />
+                                </ListItem>
+                            </List>
+                        </Drawer>
+                        <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+                            <Toolbar />
+                            <Typography variant="h4" component="h1" gutterBottom>
+                                Categories
+                            </Typography>
+                            <Button variant="contained" onClick={handleAddNew}>
+                                Add Category
+                            </Button>
+                            <CategoryTable 
+                                categories={categories} 
+                                onEdit={handleEdit} 
+                                onDelete={handleDelete} 
+                            />
+                            <CategoryFormDialog 
+                                open={dialogOpen} 
+                                onClose={() => setDialogOpen(false)} 
+                                category={selectedCategory} 
+                                onSave={fetchCategories} 
+                            />
+                        </Box>
+                    </Box>
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.render(<Dashboard />, document.getElementById('root'));
+    </script>
+</body>
+</html>
